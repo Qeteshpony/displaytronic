@@ -45,5 +45,3 @@ uint16_t getVoltageFlipdot()
 {
     return voltage_flipdot_;
 }
-
-

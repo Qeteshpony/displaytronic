@@ -1,6 +1,10 @@
 #include <avr/wdt.h>
 #include "watchdog.h"
 
+// Watchdog is kept running on reboot so if the init process takes too long, it might trigger the watchdog and cause
+// an infinite loop. To prevent that, the watchdog needs to be disabled on boot. Since that also clears the boot reason,
+// it is stored in a variable for later use.
+
 static uint8_t boot_reason __attribute__((section(".noinit")));
 
 static void wdtInitEarly() __attribute__((naked, used, section(".init3")));
