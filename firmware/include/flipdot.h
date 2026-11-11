@@ -6,15 +6,16 @@
 class Display
 {
     public:
-        static constexpr uint8_t BOARD_WIDTH = 28;
-        static constexpr uint8_t DISPLAY_HEIGHT = 12;
-        static constexpr uint8_t MAX_BOARDS = 8;
-        static constexpr uint8_t SEGMENTS_PER_BOARD = 4;
-        static constexpr uint8_t COLS_PER_SEGMENT = 7;
-        static constexpr uint16_t MAX_PULSE_LENGTH = 1000;
-        static constexpr uint8_t MAX_BYTES_PER_ROW = (BOARD_WIDTH * MAX_BOARDS + 7) / 8;
-        static constexpr bool WHITE = true;
-        static constexpr bool BLACK = false;
+        static constexpr uint8_t  BOARD_WIDTH = 28;  // width of a single display board in dots
+        static constexpr uint8_t  DISPLAY_HEIGHT = 12;  // height of the display in dots
+        static constexpr uint8_t  MAX_BOARDS = 8;  // max number of boards the controller can handle
+        static constexpr uint8_t  SEGMENTS_PER_BOARD = 4;  // number of segments per board
+        static constexpr uint8_t  COLS_PER_SEGMENT = 7;  // number of columns per segment
+        static constexpr uint16_t MAX_PULSE_LENGTH = 1000;  // maximum pulse length that can be set
+        static constexpr uint8_t  PULSE_PAUSE = 20;  // pause after each pulse in µs
+        static constexpr uint8_t  MAX_BYTES_PER_ROW = (BOARD_WIDTH * MAX_BOARDS + 7) / 8;  // bytes needed to store all dots for a maximum sized display
+        static constexpr bool     WHITE = true;
+        static constexpr bool     BLACK = false;
 
         void init(uint8_t num_boards = 0);
         void fill(bool color);

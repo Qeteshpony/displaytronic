@@ -182,11 +182,19 @@ void Display::writeRowBits(uint8_t x, uint8_t y, uint8_t length, const uint8_t* 
 
 void Display::pulse() const
 {
+    // send the pulse to flip the selected dot.
+    // Interrupts are disabled during the pulse to make sure they don't mess with the timing
     noInterrupts();
     digitalWrite(PIN_PULSE, HIGH);
     delayMicroseconds(pulse_length_);
     digitalWrite(PIN_PULSE, LOW);
     interrupts();
+
+    // pause after each pulse so the slow high-side P-channel MOSFET can fully turn off
+    // before the next flip; prevents shoot-through on the same row and stray current
+    // through an unselected dot when the row or direction changes.
+    // The additional time needed for  a whole display update should not be noticeable.
+    delayMicroseconds(PULSE_PAUSE);
     digitalWrite(PIN_STATUS_LED, !digitalRead(PIN_STATUS_LED));  // toggle status led with every flip
 }
 
