@@ -28,5 +28,8 @@ void loop() {
     {
         lastVoltageMeasurement_ = millis();
         measureVoltages();
+
+        // slow blink the status LED until the display is initialized
+        if (!display.isInitialized()) digitalWrite(PIN_STATUS_LED, !digitalRead(PIN_STATUS_LED));
     }
 }
