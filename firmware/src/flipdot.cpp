@@ -21,8 +21,8 @@ void Display::init(uint8_t num_boards)
     clear();
     i2cEnable();
 
-    // turn on status led when display is initialized
-    digitalWrite(PIN_STATUS_LED, HIGH);
+    // turn off status led when display is initialized
+    digitalWrite(PIN_STATUS_LED, LOW);
 
     DEBUG("Display initialized. Number of boards: %u", num_boards_);
 }
@@ -71,7 +71,7 @@ void Display::update(bool slowdown)
     i2cDisable();  // disable I2C so it doesnt disturb the display update
     updateCode(slowdown);  // run the update
     i2cEnable();  // enable I2C
-    digitalWrite(PIN_STATUS_LED, HIGH);  // make sure status LED is on after flipping dots
+    digitalWrite(PIN_STATUS_LED, LOW);  // make sure status LED is off after flipping dots
 }
 
 void Display::updateCode(bool slowdown)
