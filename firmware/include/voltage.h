@@ -5,3 +5,4 @@
 void measureVoltages();
 uint16_t getVoltageLogic();
 uint16_t getVoltageFlipdot();
+void voltageLoop();

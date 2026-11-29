@@ -22,17 +22,10 @@ void setup() {
     DEBUG("Watchdog is enabled.");
 }
 
-static uint32_t lastVoltageMeasurement_ = 0;
-
 void loop() {
     wdtFeed();
     serialLoop();
     regLoop();
     ledLoop();
-
-    if (millis() - lastVoltageMeasurement_ > 1000)
-    {
-        lastVoltageMeasurement_ = millis();
-        measureVoltages();
-    }
+    voltageLoop();
 }
