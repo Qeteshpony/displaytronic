@@ -46,7 +46,7 @@ class Display
 
         void pulse() const;
         void flipDot(uint8_t x, uint8_t y, bool on);
-        void updateCode(bool slowdown);
+        uint16_t updateCode(bool slowdown);
 
         static void setBits(uint8_t value, const uint8_t* pins, uint8_t count);
 

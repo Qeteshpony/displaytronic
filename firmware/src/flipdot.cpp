@@ -4,6 +4,7 @@
 #include "i2c_interface.h"
 #include "status_led.h"
 #include "watchdog.h"
+#include "voltage.h"
 
 void Display::init(uint8_t num_boards)
 {
@@ -11,7 +12,11 @@ void Display::init(uint8_t num_boards)
     if (num_boards > 0 && num_boards_ == 0) num_boards_ = num_boards;
     else if (num_boards_ == 0) return;
 
-    if (num_boards_ > MAX_BOARDS) num_boards_ = MAX_BOARDS;
+    if (num_boards_ > MAX_BOARDS)
+    {
+        DEBUG("Number of boards %u limited to %u", num_boards_, MAX_BOARDS);
+        num_boards_ = MAX_BOARDS;
+    }
 
     bytes_per_row_ = (BOARD_WIDTH * num_boards_ + 7) / 8;
 
@@ -66,12 +71,17 @@ uint8_t Display::getRowByte(uint8_t row, uint8_t index) const
 
 void Display::update(bool slowdown)
 {
+    // the flip-dot voltage is measured once per second, so the value can be slightly outdated
+    if (getVoltageFlipdot() < 8000) DEBUG("Warning: flip-dot voltage only %u mV", getVoltageFlipdot());
+
+    uint32_t start = millis();
     i2cDisable();  // disable I2C so it doesnt disturb the display update
-    updateCode(slowdown);  // run the update
+    uint16_t flips = updateCode(slowdown);  // run the update
     i2cEnable();  // enable I2C
+    DEBUG("Update: %u dots in %u ms", flips, static_cast<uint16_t>(millis() - start));
 }
 
-void Display::updateCode(bool slowdown)
+uint16_t Display::updateCode(bool slowdown)
 {
     // compare frame to current buffer and flip all changed dots
     // slowdown makes a pause after each flip and tries to finish within slow_update_length_ ms
@@ -86,11 +96,12 @@ void Display::updateCode(bool slowdown)
                 different_bits += __builtin_popcount(frame_[row][byte_index] ^ current_[row][byte_index]);
             }
         }
-        if (different_bits == 0) return;
+        if (different_bits == 0) return 0;
         wait_between_bits = slow_update_length_ / different_bits;
     }
 
     bool first_flip = true;
+    uint16_t flips = 0;
 
     for (uint8_t row = 0; row < DISPLAY_HEIGHT; row++)
     {
@@ -117,16 +128,22 @@ void Display::updateCode(bool slowdown)
                         wdtFeed();
                         flipDot(byte_index * 8 + bit, row, bitRead(frame_[row][byte_index], bit));
                         bitWrite(current_[row][byte_index], bit, bitRead(frame_[row][byte_index], bit));
+                        flips++;
                     }
                 }
             }
         }
     }
+    return flips;
 }
 
 void Display::setPulseLength(uint16_t length)
 {
-    if (length > MAX_PULSE_LENGTH) length = MAX_PULSE_LENGTH;
+    if (length > MAX_PULSE_LENGTH)
+    {
+        DEBUG("Pulse length %u limited to %u us", length, MAX_PULSE_LENGTH);
+        length = MAX_PULSE_LENGTH;
+    }
     pulse_length_ = length;
 }
 

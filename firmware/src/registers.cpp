@@ -46,7 +46,7 @@ void regInit(Display& display)
     display_ = &display;
 }
 
-bool regWrite(uint8_t reg, const uint8_t* data, uint8_t length)
+static bool writeRegister(uint8_t reg, const uint8_t* data, uint8_t length)
 {
     if (display_ == nullptr || length > REG_MAX_WRITE_LENGTH) return false;
 
@@ -153,7 +153,7 @@ bool regWrite(uint8_t reg, const uint8_t* data, uint8_t length)
     }
 }
 
-uint8_t regRead(uint8_t reg, uint8_t* buffer, uint8_t buffer_size)
+static uint8_t readRegister(uint8_t reg, uint8_t* buffer, uint8_t buffer_size)
 {
     if (display_ == nullptr) return 0;
 
@@ -239,6 +239,24 @@ uint8_t regRead(uint8_t reg, uint8_t* buffer, uint8_t buffer_size)
     }
 }
 
+bool regWrite(uint8_t reg, const uint8_t* data, uint8_t length)
+{
+    bool success = writeRegister(reg, data, length);
+    if (success) DEBUG("Write 0x%02X: %u bytes", reg, length);
+    else DEBUG("Write 0x%02X failed: %u bytes", reg, length);
+    return success;
+}
+
+uint8_t regRead(uint8_t reg, uint8_t* buffer, uint8_t buffer_size)
+{
+    uint8_t length = readRegister(reg, buffer, buffer_size);
+    if (length == 1) DEBUG("Read 0x%02X: %u", reg, buffer[0]);
+    else if (length == 2) DEBUG("Read 0x%02X: %u", reg, (buffer[0] << 8) | buffer[1]);
+    else if (length > 0) DEBUG("Read 0x%02X: %u bytes", reg, length);
+    else DEBUG("Read 0x%02X failed", reg);
+    return length;
+}
+
 void regLoop()
 {
     if (display_ == nullptr) return;
@@ -252,6 +270,8 @@ void regLoop()
         pending_command_ = 0;
         pending_data_ = 0;
     }
+
+    if (command != 0) DEBUG("Command 0x%02X, data %u", command, data);
 
     switch (command)
     {
