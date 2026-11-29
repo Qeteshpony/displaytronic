@@ -12,8 +12,8 @@
 static Display display;
 
 void setup() {
-    debugInit(500000);  // also starts Serial for the serial control interface
-    DEBUG("Debugging is enabled");
+    serialInit(500000);
+    debugSetEnabled(true);
     DEBUG("Reboot Reason: 0x%x", wdtGetBootReason());
     pinInit();
     regInit(display);
@@ -28,4 +28,5 @@ void loop() {
     regLoop();
     ledLoop();
     voltageLoop();
+    debugLoop();
 }

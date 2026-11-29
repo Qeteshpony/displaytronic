@@ -5,6 +5,6 @@
 //   R <register>             read, e.g. "R 20"
 // every byte consists of exactly two hex digits, spaces are optional, case does not matter
 // responses start with "> ": "> OK", "> ERR <reason>" or the read bytes as hex
-// Serial itself is started by debugInit()
 
+void serialInit(uint32_t baudrate);
 void serialLoop();

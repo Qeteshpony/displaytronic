@@ -9,6 +9,16 @@ constexpr uint8_t LINE_BUFFER_SIZE = 3 + (REG_MAX_WRITE_LENGTH + 1) * 3 + 8;
 static char line_[LINE_BUFFER_SIZE];
 static uint8_t line_length_ = 0;
 static bool line_overflow_ = false;
+static bool serial_initialised_ = false;
+
+void serialInit(uint32_t baudrate)
+{
+    if (!serial_initialised_)
+    {
+        Serial.begin(baudrate);
+        serial_initialised_ = true;
+    }
+}
 
 static int8_t hexValue(char c)
 {

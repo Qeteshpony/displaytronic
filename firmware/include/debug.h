@@ -2,16 +2,10 @@
 
 #include <Arduino.h>
 
-void debugInit(uint32_t baudrate);
 void debugSetEnabled(bool enabled);
 bool debugIsEnabled();
 
-#ifdef DEBUGGING
+void debugLog(PGM_P format, uint16_t arg1 = 0, uint16_t arg2 = 0);
+void debugLoop();
 
-    #define DEBUG(message, ...) do { if (debugIsEnabled()) Serial.printf(F(message "\r\n"), ##__VA_ARGS__); } while (0)
-
-#else
-
-    #define DEBUG(message, ...) do {} while (0)
-
-#endif
+#define DEBUG(message, ...) debugLog(PSTR(message "\r\n"), ##__VA_ARGS__)
