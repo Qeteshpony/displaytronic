@@ -19,6 +19,11 @@ static volatile uint8_t tail_ = 0;  // next slot to read
 static volatile uint8_t lost_ = 0;  // entries dropped because the buffer was full
 static volatile bool debug_enabled = true;
 
+void debugInit()
+{
+    debugSetEnabled(true);
+}
+
 void debugSetEnabled(bool enabled)
 {
     debug_enabled = enabled;

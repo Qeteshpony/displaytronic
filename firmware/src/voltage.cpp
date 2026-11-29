@@ -23,12 +23,26 @@
 // becomes a bit shift and half the denominator is added before shifting to round instead of truncate
 // (+256 for >> 9, +128 for >> 8).
 
-static volatile uint16_t voltage_logic_;
-static volatile uint16_t voltage_flipdot_;
+static volatile uint16_t voltage_logic_ = 0;
+static volatile uint16_t voltage_flipdot_ = 0;
 static uint32_t last_voltage_measurement_ = 0;
+static bool voltage_initialized_ = false;
+
+void voltageInit()
+{
+    // set AREF to EXTERNAL
+    analogReference(EXTERNAL);
+    voltage_initialized_ = true;
+    // call measurement twice to drop first measurement after initialization
+    measureVoltages();
+    measureVoltages();
+    DEBUG("Logic voltage: %d mV", getVoltageLogic());
+    DEBUG("Flipdot voltage: %d mV", getVoltageFlipdot());
+}
 
 void measureVoltages()
 {
+    if (!voltage_initialized_) return;
     uint16_t voltage_logic = (analogRead(PIN_MEASURE_LOGIC) * 3125UL + 256) >> 9;
     uint16_t voltage_flipdot = (analogRead(PIN_MEASURE_FLIPDOT) * 6875UL + 128) >> 8;
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE)

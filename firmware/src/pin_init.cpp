@@ -28,6 +28,4 @@ void pinInit()
     pinMode(PIN_COLSEL_2, OUTPUT);
     DEBUG("Pins initialized");
 
-    // set AREF to EXTERNAL
-    analogReference(EXTERNAL);
 }

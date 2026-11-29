@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 
+void debugInit();
 void debugSetEnabled(bool enabled);
 bool debugIsEnabled();
 

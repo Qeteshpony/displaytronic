@@ -2,7 +2,7 @@
 
 #include <Arduino.h>
 
-void wdtEnable();
+void wdtInit();
 void wdtDisable();
 void wdtFeed();
 uint8_t wdtGetBootReason();

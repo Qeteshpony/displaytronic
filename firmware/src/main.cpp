@@ -13,13 +13,12 @@ static Display display;
 
 void setup() {
     serialInit(500000);
-    debugSetEnabled(true);
-    DEBUG("Reboot Reason: 0x%x", wdtGetBootReason());
+    debugInit();
     pinInit();
+    voltageInit();
     regInit(display);
     i2cInit();  // the display is initialized via I2C or serial
-    wdtEnable();
-    DEBUG("Watchdog is enabled.");
+    wdtInit();
 }
 
 void loop() {
