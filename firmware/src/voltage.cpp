@@ -36,8 +36,8 @@ void voltageInit()
     // call measurement twice to drop first measurement after initialization
     measureVoltages();
     measureVoltages();
-    DEBUG("Logic voltage: %d mV", getVoltageLogic());
-    DEBUG("Flipdot voltage: %d mV", getVoltageFlipdot());
+    DEBUG("Logic voltage: %u mV", getVoltageLogic());
+    DEBUG("Flipdot voltage: %u mV", getVoltageFlipdot());
 }
 
 void measureVoltages()

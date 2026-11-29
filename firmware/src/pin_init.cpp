@@ -27,5 +27,4 @@ void pinInit()
     pinMode(PIN_COLSEL_1, OUTPUT);
     pinMode(PIN_COLSEL_2, OUTPUT);
     DEBUG("Pins initialized");
-
 }
