@@ -6,6 +6,7 @@
 #include "registers.h"
 #include "i2c_interface.h"
 #include "serial_interface.h"
+#include "status_led.h"
 #include "voltage.h"
 
 static Display display;
@@ -27,13 +28,11 @@ void loop() {
     wdtFeed();
     serialLoop();
     regLoop();
+    ledLoop();
 
     if (millis() - lastVoltageMeasurement_ > 1000)
     {
         lastVoltageMeasurement_ = millis();
         measureVoltages();
-
-        // slow blink the status LED until the display is initialized
-        if (!display.isInitialized()) digitalWrite(PIN_STATUS_LED, !digitalRead(PIN_STATUS_LED));
     }
 }

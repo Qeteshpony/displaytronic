@@ -2,6 +2,7 @@
 #include "flipdot.h"
 #include "debug.h"
 #include "i2c_interface.h"
+#include "status_led.h"
 #include "watchdog.h"
 
 void Display::init(uint8_t num_boards)
@@ -20,10 +21,7 @@ void Display::init(uint8_t num_boards)
     update();
     clear();
     i2cEnable();
-
-    // turn off status led when display is initialized
-    digitalWrite(PIN_STATUS_LED, LOW);
-
+    ledSlowBlink(false);  // disable slow blink once display is initialized
     DEBUG("Display initialized. Number of boards: %u", num_boards_);
 }
 
@@ -71,7 +69,6 @@ void Display::update(bool slowdown)
     i2cDisable();  // disable I2C so it doesnt disturb the display update
     updateCode(slowdown);  // run the update
     i2cEnable();  // enable I2C
-    digitalWrite(PIN_STATUS_LED, LOW);  // make sure status LED is off after flipping dots
 }
 
 void Display::updateCode(bool slowdown)
@@ -195,7 +192,7 @@ void Display::pulse() const
     // through an unselected dot when the row or direction changes.
     // The additional time needed for  a whole display update should not be noticeable.
     delayMicroseconds(PULSE_PAUSE);
-    digitalWrite(PIN_STATUS_LED, !digitalRead(PIN_STATUS_LED));  // toggle status led with every flip
+    ledFlash();
 }
 
 void Display::flipDot(uint8_t x, uint8_t y, bool on)
