@@ -25,11 +25,13 @@ constexpr uint8_t REG_LIGHT_BRIGHTNESS = 0xA0;
 constexpr uint8_t STATUS_DISPLAY_INITIALIZED = 1;
 constexpr uint8_t STATUS_DEBUG_ENABLED = 2;
 
-constexpr uint8_t CMD_UPDATE = 0x01;
-constexpr uint8_t CMD_UPDATE_SLOW = 0x02;
-constexpr uint8_t CMD_CLEAR_BUFFER = 0x03;
-constexpr uint8_t CMD_CLEAR_DISPLAY = 0x04;
-constexpr uint8_t CMD_REINIT = 0x05;
+constexpr uint8_t CMD_REINIT = 0x01;
+constexpr uint8_t CMD_CLEAR_BUFFER = 0x10;
+constexpr uint8_t CMD_FILL_BUFFER = 0x11;
+constexpr uint8_t CMD_UPDATE = 0x20;
+constexpr uint8_t CMD_UPDATE_SLOW = 0x21;
+constexpr uint8_t CMD_CLEAR_DISPLAY = 0x22;
+constexpr uint8_t CMD_FILL_DISPLAY = 0x23;
 
 // zero padded buffer for row data: writeRowBits reads a full row even if fewer bytes were received
 // worst case: 8 boards (28 bytes per row), second row starts at byte 28 -> 56 bytes
@@ -62,9 +64,15 @@ bool regWrite(uint8_t reg, const uint8_t* data, uint8_t length)
                     display_->clear(false);
                     break;
                 }
+            case CMD_FILL_BUFFER:
+                {
+                    display_->fill(Display::WHITE);
+                    break;
+                }
             case CMD_UPDATE:
             case CMD_UPDATE_SLOW:
             case CMD_CLEAR_DISPLAY:
+            case CMD_FILL_DISPLAY:
             case CMD_REINIT:
                 {
                     // these flip dots and have to run in the main loop
@@ -260,6 +268,12 @@ void regLoop()
     case CMD_CLEAR_DISPLAY:
         {
             display_->clear();
+            break;
+        }
+    case CMD_FILL_DISPLAY:
+        {
+            display_->fill(Display::WHITE);
+            display_->update();
             break;
         }
     case CMD_REINIT:

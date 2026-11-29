@@ -43,15 +43,26 @@ currently shows are flipped.
 
 ### Commands
 
-Write one of these values to `COMMAND` (`0x02`):
+Write one of these values to `COMMAND` (`0x02`). The high nibble selects the group:
+
+| Group | Purpose | Execution |
+|---|---|---|
+| `0x0n` | System and initialization | In the main loop, flips dots |
+| `0x1n` | Image buffer | Immediately, display unchanged until the next update |
+| `0x2n` | Display update | In the main loop, flips dots |
+| `0xAn` | Reserved for lighting | – |
+
+`0x00` is not a valid command.
 
 | Value | Name | Description |
 |---|---|---|
-| `0x01` | `UPDATE` | Flip all dots that differ from the image buffer, as fast as possible |
-| `0x02` | `UPDATE_SLOW` | Like `UPDATE`, but spreads the flips over at least `SLOW_UPDATE_LENGTH` ms to reduce noise |
-| `0x03` | `CLEAR_BUFFER` | Set all dots in the image buffer to off (display unchanged until next update) |
-| `0x04` | `CLEAR_DISPLAY` | Clear the image buffer and update the display immediately |
-| `0x05` | `REINIT` | Full initialization with the current number of boards |
+| `0x01` | `REINIT` | Full initialization with the current number of boards |
+| `0x10` | `CLEAR_BUFFER` | Set all dots in the image buffer to off |
+| `0x11` | `FILL_BUFFER` | Set all dots in the image buffer to on |
+| `0x20` | `UPDATE` | Flip all dots that differ from the image buffer, as fast as possible |
+| `0x21` | `UPDATE_SLOW` | Like `UPDATE`, but spreads the flips over at least `SLOW_UPDATE_LENGTH` ms to reduce noise |
+| `0x22` | `CLEAR_DISPLAY` | `CLEAR_BUFFER` followed by `UPDATE` |
+| `0x23` | `FILL_DISPLAY` | `FILL_BUFFER` followed by `UPDATE` |
 
 ### Busy handling
 
@@ -61,7 +72,7 @@ transfer fails on the master side (NACK), just like an absent device.
 
 This applies to everything that flips dots:
 
-- the commands `UPDATE`, `UPDATE_SLOW`, `CLEAR_DISPLAY` and `REINIT`
+- all commands of the groups `0x0n` and `0x2n` (`REINIT`, `UPDATE`, `UPDATE_SLOW`, `CLEAR_DISPLAY`, `FILL_DISPLAY`)
 - writing `NUM_BOARDS`
 
 To wait for the end of an update, the master repeats a short transfer (e.g. reading
