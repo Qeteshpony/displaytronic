@@ -1,6 +1,7 @@
 #include <util/atomic.h>
 #include "voltage.h"
 #include "pins.h"
+#include "debug.h"
 
 // Voltage measurement
 // -------------------
@@ -38,10 +39,12 @@ void measureVoltages()
 
 uint16_t getVoltageLogic()
 {
+    DEBUG("Logic Voltage: %u mV", voltage_logic_);
     return voltage_logic_;
 }
 
 uint16_t getVoltageFlipdot()
 {
+    DEBUG("Flipdot Voltage: %u mV", voltage_flipdot_);
     return voltage_flipdot_;
 }

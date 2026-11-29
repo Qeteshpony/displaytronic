@@ -137,7 +137,43 @@ This creates an additional I2C bus on the given GPIO pins.
 
 No special configuration required.
 
+## Serial interface
+
+As an alternative to I2C, the controller can be controlled via its UART with simple text
+commands. It uses the same registers and data as I2C. Use only one interface at a time.
+
+| Property | Value |
+|---|---|
+| Connection | UART header, 5 V levels: adapter TX → RX, adapter RX → TX, GND |
+| Settings | 500000 baud, 8N1 |
+| Line ending | `\r`, `\n` or `\r\n` |
+
+### Commands
+
+| Command | Description | Example |
+|---|---|---|
+| `W <register> <data…>` | Write data to a register | `W 30 05 03 01` sets the dot x=5, y=3 to on |
+| `R <register>` | Read a register | `R 20` reads the logic supply voltage |
+
+- All values are hexadecimal. Every byte consists of exactly two digits (`05`, not `5`).
+- Spaces are optional and case does not matter: `W 30 05 03 01`, `w30050301` and
+  `W 3005 0301` are the same command.
+- A write may contain up to 31 data bytes, like an I2C transfer.
+
+### Responses
+
+Every response line starts with `> `, so it can be told apart from debug messages.
+
+| Response | Meaning |
+|---|---|
+| `> OK` | Write accepted. For commands that flip dots, `OK` is sent after the update has finished. |
+| `> 3A 98` | Data read from a register, as hex bytes |
+| `> ERR <reason>` | The line was rejected, e.g. `invalid write`, `invalid read`, `incomplete byte`, `unknown command` |
+
+Wait for the response before sending the next command. During an update the controller
+does not process input, and the receive buffer holds only 64 bytes.
+
 ## Debug output
 
-If enabled, the firmware prints debug messages on the UART pins (TXD) of the controller.
-Connect a USB serial adapter and use 500000 baud, 8N1.
+If enabled, the firmware prints debug messages on the same UART (500000 baud, 8N1).
+Debug messages do not start with `> `.
