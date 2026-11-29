@@ -25,7 +25,7 @@
 
 static volatile uint16_t voltage_logic_;
 static volatile uint16_t voltage_flipdot_;
-static uint32_t lastVoltageMeasurement_ = 0;
+static uint32_t last_voltage_measurement_ = 0;
 
 void measureVoltages()
 {
@@ -52,9 +52,9 @@ uint16_t getVoltageFlipdot()
 
 void voltageLoop()
 {
-    if (millis() - lastVoltageMeasurement_ > 1000)
+    if (millis() - last_voltage_measurement_ > 1000)
     {
-        lastVoltageMeasurement_ = millis();
+        last_voltage_measurement_ = millis();
         measureVoltages();
     }
 }
