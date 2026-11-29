@@ -28,5 +28,5 @@ void ledLoop()
             digitalWrite(PIN_STATUS_LED, !digitalRead(PIN_STATUS_LED));
         }
     }
-    else if (millis() - LED_FLASH_TIME > led_start_) digitalWrite(PIN_STATUS_LED, LOW);
+    else if (millis() - led_start_ > LED_FLASH_TIME) digitalWrite(PIN_STATUS_LED, LOW);
 }
