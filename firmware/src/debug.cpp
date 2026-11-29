@@ -17,17 +17,16 @@ static DebugEntry buffer_[DEBUG_BUFFER_SIZE];
 static volatile uint8_t head_ = 0;  // next slot to write
 static volatile uint8_t tail_ = 0;  // next slot to read
 static volatile uint8_t lost_ = 0;  // entries dropped because the buffer was full
-static volatile bool debug_enabled = true;
+static volatile bool debug_enabled = true;  // set to false to disable debugging on startup
 
 void debugInit()
 {
-    debugSetEnabled(true);
+    if (debug_enabled) DEBUG("Debugging is enabled");
 }
 
 void debugSetEnabled(bool enabled)
 {
     debug_enabled = enabled;
-    if (debug_enabled) DEBUG("Debugging is enabled");
 }
 
 bool debugIsEnabled()
