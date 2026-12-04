@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.1.0](https://github.com/Qeteshpony/displaytronic/compare/v1.0.1...v1.1.0) (2026-12-04)
+
+
+### Features
+
+* **firmware:** add some useful debugging messages ([f5a9555](https://github.com/Qeteshpony/displaytronic/commit/f5a95559d5cafdc82057827b2960dc7b11c43492))
+* **firmware:** allow to read and write registers through serial ([9e6e7e8](https://github.com/Qeteshpony/displaytronic/commit/9e6e7e80de685c2f5447025594937a40ce5af5c9))
+* **firmware:** re-number registers and add fill command ([ca5d829](https://github.com/Qeteshpony/displaytronic/commit/ca5d829e86a61cf08b8ba53e1d84b1e9439a018b))
+
+
+### Bug Fixes
+
+* **firmware:** add -e flag to upload config ([684ef43](https://github.com/Qeteshpony/displaytronic/commit/684ef43ef75e7d4ff02fe89c23b34e477a6734cf))
+* **firmware:** add short pause after flip ([3df2a9c](https://github.com/Qeteshpony/displaytronic/commit/3df2a9c7bbb4c29b8e9a656574a4534b79677b23))
+* **firmware:** add slow blink until the display is initialized ([7843b65](https://github.com/Qeteshpony/displaytronic/commit/7843b65b6c0b3e803b08615b4d3b901033401dde))
+* **firmware:** allow disabling debug on boot through variable ([e273f2b](https://github.com/Qeteshpony/displaytronic/commit/e273f2b4d0e69d44a7e717ece7cf79dfcf8e49b8))
+* **firmware:** keep status led off when idle ([a0b93fe](https://github.com/Qeteshpony/displaytronic/commit/a0b93fe71d5c8d61d5f36714e62c7940ce61dfd7))
+* **firmware:** pin- and column assignment ([89837a7](https://github.com/Qeteshpony/displaytronic/commit/89837a7830e3d8bbb20ce0811232e654ac85f205))
+* **firmware:** timer overflow behavior ([b778a4c](https://github.com/Qeteshpony/displaytronic/commit/b778a4c93e23c2706549f5bf9bc20e6a11113d46))
+
 ## [1.0.1](https://github.com/Qeteshpony/displaytronic/compare/v1.0.0...v1.0.1) (2026-11-11)
 
 
