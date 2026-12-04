@@ -221,8 +221,8 @@ void Display::flipDot(uint8_t x, uint8_t y, bool on)
     uint8_t segment_col = board_col % COLS_PER_SEGMENT;
     uint8_t row = y ^ 1;  // flipping the last bit to account for the swapped rows on the display
     setBoard(board);
-    setSegment(segment);
-    setColumn(segment_col);
+    setSegment(SEGMENTS_PER_BOARD - 1 - segment);
+    setColumn(COLS_PER_SEGMENT - segment_col);
     setRow(row);
     setDirection(on);
     pulse();

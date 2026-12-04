@@ -23,8 +23,8 @@ constexpr uint8_t PIN_TXD             = PIN_PD1;
 constexpr uint8_t PIN_PULSE           = PIN_PD2;
 constexpr uint8_t PIN_SEGSEL_1        = PIN_PD3;
 constexpr uint8_t PIN_SEGSEL_0        = PIN_PD4;
-constexpr uint8_t PIN_COLSEL_2        = PIN_PD5;
-constexpr uint8_t PIN_COLSEL_1        = PIN_PD6;
+constexpr uint8_t PIN_COLSEL_2        = PIN_PD6;
+constexpr uint8_t PIN_COLSEL_1        = PIN_PD5;
 constexpr uint8_t PIN_COLSEL_0        = PIN_PD7;
 
 constexpr uint8_t PIN_MEASURE_LOGIC   = PIN_A6;
