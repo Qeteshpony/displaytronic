@@ -45,6 +45,20 @@ static void respondError(const __FlashStringHelper* reason)
     Serial.print(F("\r\n"));
 }
 
+static void respondRegisterError()
+{
+    // the error is reported directly, so it must not stay pending for LAST_ERROR
+    switch (regTakeLastError())
+    {
+    case REG_ERR_UNKNOWN_REGISTER: respondError(F("unknown register")); break;
+    case REG_ERR_INVALID_LENGTH: respondError(F("invalid length")); break;
+    case REG_ERR_INVALID_VALUE: respondError(F("invalid value")); break;
+    case REG_ERR_NOT_INITIALIZED: respondError(F("not initialized")); break;
+    case REG_ERR_BUSY: respondError(F("busy")); break;
+    default: respondError(F("failed")); break;
+    }
+}
+
 static void respondBytes(const uint8_t* bytes, uint8_t length)
 {
     Serial.print(F(">"));
@@ -123,7 +137,7 @@ static void processLine(const char* line, uint8_t length)
             }
             if (!regWrite(bytes[0], bytes + 1, count - 1))
             {
-                respondError(F("invalid write"));
+                respondRegisterError();
                 return;
             }
             // run pending commands right away so "OK" is only sent when the command is finished
@@ -142,7 +156,7 @@ static void processLine(const char* line, uint8_t length)
             uint8_t read = regRead(bytes[0], buffer, sizeof(buffer));
             if (read == 0)
             {
-                respondError(F("invalid read"));
+                respondRegisterError();
                 return;
             }
             respondBytes(buffer, read);

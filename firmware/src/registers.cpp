@@ -10,6 +10,7 @@
 constexpr uint8_t REG_STATUS = 0x00;
 constexpr uint8_t REG_VERSION = 0x01;
 constexpr uint8_t REG_COMMAND = 0x02;
+constexpr uint8_t REG_LAST_ERROR = 0x03;
 constexpr uint8_t REG_NUM_BOARDS = 0x10;
 constexpr uint8_t REG_PULSE_LENGTH = 0x11;
 constexpr uint8_t REG_SLOW_UPDATE_LENGTH = 0x12;
@@ -22,8 +23,10 @@ constexpr uint8_t REG_ROW_00 = 0x40;
 constexpr uint8_t REG_ROW_11 = 0x4B;
 constexpr uint8_t REG_LIGHT_BRIGHTNESS = 0xA0;
 
+constexpr uint8_t STATUS_BUSY = 0;
 constexpr uint8_t STATUS_DISPLAY_INITIALIZED = 1;
 constexpr uint8_t STATUS_DEBUG_ENABLED = 2;
+constexpr uint8_t STATUS_ERROR = 3;
 
 constexpr uint8_t CMD_REINIT = 0x01;
 constexpr uint8_t CMD_CLEAR_BUFFER = 0x10;
@@ -40,21 +43,26 @@ constexpr uint8_t ROW_BUFFER_SIZE = 56;
 static Display* display_ = nullptr;
 static volatile uint8_t pending_command_ = 0;
 static volatile uint8_t pending_data_ = 0;
+static volatile bool busy_ = false;  // set when a command that flips dots is accepted, cleared when it has finished
+static volatile uint8_t last_error_ = REG_ERR_NONE;  // sticky until LAST_ERROR is read
 
 void regInit(Display& display)
 {
     display_ = &display;
 }
 
-static bool writeRegister(uint8_t reg, const uint8_t* data, uint8_t length)
+static uint8_t writeRegister(uint8_t reg, const uint8_t* data, uint8_t length)
 {
-    if (display_ == nullptr || length > REG_MAX_WRITE_LENGTH) return false;
+    if (display_ == nullptr) return REG_ERR_NOT_INITIALIZED;
+    if (length > REG_MAX_WRITE_LENGTH) return REG_ERR_INVALID_LENGTH;
+    // a pending command would otherwise be overwritten or see data written after it was sent
+    if (busy_) return REG_ERR_BUSY;
 
     switch (reg)
     {
     case REG_COMMAND:
         {
-            if (length < 1) return false;
+            if (length < 1) return REG_ERR_INVALID_LENGTH;
             uint8_t command = data[0];
             switch (command)
             {
@@ -76,59 +84,70 @@ static bool writeRegister(uint8_t reg, const uint8_t* data, uint8_t length)
             case CMD_REINIT:
                 {
                     // these flip dots and have to run in the main loop
+                    if (!display_->isInitialized()) return REG_ERR_NOT_INITIALIZED;
                     pending_command_ = command;
                     pending_data_ = 0;
+                    busy_ = true;
                     break;
                 }
             default:
-                return false;
+                return REG_ERR_INVALID_VALUE;
             }
-            return true;
+            return REG_ERR_NONE;
         }
     case REG_NUM_BOARDS:
         {
-            if (length < 1) return false;
+            if (length < 1) return REG_ERR_INVALID_LENGTH;
+            uint8_t num_boards = data[0];
+            if (num_boards < 1 || num_boards > Display::MAX_BOARDS) return REG_ERR_INVALID_VALUE;
+            // the number of boards can only be set once, a different value would be silently ignored
+            if (display_->isInitialized() && num_boards != display_->getNumBoards()) return REG_ERR_INVALID_VALUE;
             pending_command_ = CMD_REINIT;
-            pending_data_ = data[0];
-            return true;
+            pending_data_ = num_boards;
+            busy_ = true;
+            return REG_ERR_NONE;
         }
     case REG_PULSE_LENGTH:
         {
-            if (length < 2) return false;
+            if (length < 2) return REG_ERR_INVALID_LENGTH;
             display_->setPulseLength((data[0] << 8) | data[1]);
-            return true;
+            return REG_ERR_NONE;
         }
     case REG_SLOW_UPDATE_LENGTH:
         {
-            if (length < 2) return false;
+            if (length < 2) return REG_ERR_INVALID_LENGTH;
             display_->setSlowUpdateLength((data[0] << 8) | data[1]);
-            return true;
+            return REG_ERR_NONE;
         }
     case REG_DEBUG:
         {
-            if (length < 1 || data[0] > 1) return false;
+            if (length < 1) return REG_ERR_INVALID_LENGTH;
+            if (data[0] > 1) return REG_ERR_INVALID_VALUE;
             debugSetEnabled(data[0]);
-            return true;
+            return REG_ERR_NONE;
         }
     case REG_PIXEL:
         {
-            if (length < 3 || !display_->isInitialized()) return false;
+            if (length < 3) return REG_ERR_INVALID_LENGTH;
+            if (!display_->isInitialized()) return REG_ERR_NOT_INITIALIZED;
             display_->setPixel(data[0], data[1], data[2]);
-            return true;
+            return REG_ERR_NONE;
         }
     case REG_ROW_BITS:
         {
             // metadata (y, x, length) followed by at least one byte of image data
-            if (length < 4 || !display_->isInitialized()) return false;
+            if (length < 4) return REG_ERR_INVALID_LENGTH;
+            if (!display_->isInitialized()) return REG_ERR_NOT_INITIALIZED;
             uint8_t y = data[0];
             uint8_t x = data[1];
             uint8_t bit_length = data[2];
             display_->writeRowBits(x, y, bit_length, data + 3, length - 3);
-            return true;
+            return REG_ERR_NONE;
         }
     case REG_ROW_00 ... REG_ROW_11:
         {
-            if (length < 1 || !display_->isInitialized()) return false;
+            if (length < 1) return REG_ERR_INVALID_LENGTH;
+            if (!display_->isInitialized()) return REG_ERR_NOT_INITIALIZED;
             // copy into a zero padded buffer so incomplete rows are filled with black dots
             uint8_t buffer[ROW_BUFFER_SIZE] = {};
             memcpy(buffer, data, length);
@@ -140,16 +159,16 @@ static bool writeRegister(uint8_t reg, const uint8_t* data, uint8_t length)
                 if (y + row >= Display::DISPLAY_HEIGHT) break;
                 display_->writeRowBits(0, y + row, bytes_per_row * 8, buffer + row * bytes_per_row, bytes_per_row);
             }
-            return true;
+            return REG_ERR_NONE;
         }
     case REG_LIGHT_BRIGHTNESS:
         {
-            if (length < 1) return false;
+            if (length < 1) return REG_ERR_INVALID_LENGTH;
             lightSetBrightness256(data[0]);
-            return true;
+            return REG_ERR_NONE;
         }
     default:
-        return false;
+        return REG_ERR_UNKNOWN_REGISTER;
     }
 }
 
@@ -165,6 +184,8 @@ static uint8_t readRegister(uint8_t reg, uint8_t* buffer, uint8_t buffer_size)
             uint8_t status = 0;
             status |= display_->isInitialized() << STATUS_DISPLAY_INITIALIZED;
             status |= debugIsEnabled() << STATUS_DEBUG_ENABLED;
+            status |= busy_ << STATUS_BUSY;
+            status |= (last_error_ != REG_ERR_NONE) << STATUS_ERROR;
             buffer[0] = status;
             return 1;
         }
@@ -174,6 +195,12 @@ static uint8_t readRegister(uint8_t reg, uint8_t* buffer, uint8_t buffer_size)
             buffer[0] = INTERFACE_VERSION_MAJOR;
             buffer[1] = INTERFACE_VERSION_MINOR;
             return 2;
+        }
+    case REG_LAST_ERROR:
+        {
+            if (buffer_size < 1) return 0;
+            buffer[0] = regTakeLastError();
+            return 1;
         }
     case REG_NUM_BOARDS:
         {
@@ -221,7 +248,11 @@ static uint8_t readRegister(uint8_t reg, uint8_t* buffer, uint8_t buffer_size)
         }
     case REG_ROW_00 ... REG_ROW_11:
         {
-            if (!display_->isInitialized()) return 0;
+            if (!display_->isInitialized())
+            {
+                last_error_ = REG_ERR_NOT_INITIALIZED;
+                return 0;
+            }
             uint8_t bytes_per_row = display_->getBytesPerRow();
             if (buffer_size < bytes_per_row) return 0;
             uint8_t row = reg - REG_ROW_00;
@@ -235,16 +266,33 @@ static uint8_t readRegister(uint8_t reg, uint8_t* buffer, uint8_t buffer_size)
             return 1;
         }
     default:
+        last_error_ = REG_ERR_UNKNOWN_REGISTER;
         return 0;
     }
 }
 
 bool regWrite(uint8_t reg, const uint8_t* data, uint8_t length)
 {
-    bool success = writeRegister(reg, data, length);
-    if (success) DEBUG("Write 0x%02X: %u bytes", reg, length);
-    else DEBUG("Write 0x%02X failed: %u bytes", reg, length);
-    return success;
+    uint8_t error = writeRegister(reg, data, length);
+    if (error == REG_ERR_NONE)
+    {
+        DEBUG("Write 0x%02X: %u bytes", reg, length);
+        return true;
+    }
+    last_error_ = error;
+    DEBUG("Write 0x%02X failed: error %u", reg, error);
+    return false;
+}
+
+uint8_t regTakeLastError()
+{
+    uint8_t error = REG_ERR_NONE;
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        error = last_error_;
+        last_error_ = REG_ERR_NONE;
+    }
+    return error;
 }
 
 uint8_t regRead(uint8_t reg, uint8_t* buffer, uint8_t buffer_size)
@@ -305,4 +353,7 @@ void regLoop()
     default:
         break;
     }
+
+    // accept new commands only after the running one has finished
+    if (command != 0) busy_ = false;
 }

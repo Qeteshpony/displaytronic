@@ -33,9 +33,17 @@ void Display::init(uint8_t num_boards)
 void Display::fill(bool color)
 {
     // fill the frame buffer with either white or black
+    // runs in interrupt context (FILL_BUFFER), so it works on whole bytes instead of single pixels
+    // bits beyond the display width have to stay 0, otherwise update() would try to flip them
+    const uint8_t width = BOARD_WIDTH * num_boards_;
+    const uint8_t full_bytes = width / 8;
+    const uint8_t rest_bits = width % 8;
     for (uint8_t row = 0; row < DISPLAY_HEIGHT; row++)
     {
-        for (uint8_t col = 0; col < BOARD_WIDTH * num_boards_; col++) setPixel(col, row, color);
+        memset(frame_[row], 0, MAX_BYTES_PER_ROW);
+        if (!color) continue;
+        memset(frame_[row], 0xFF, full_bytes);
+        if (rest_bits != 0) frame_[row][full_bytes] = (1 << rest_bits) - 1;
     }
 }
 

@@ -26,10 +26,11 @@ currently shows are flipped.
 
 | Address | Name | Access | Bytes | Description |
 |---|---|---|---|---|
-| `0x00` | `STATUS` | R | 1 | Bit 0: reserved · Bit 1: display initialized · Bit 2: debug output enabled |
+| `0x00` | `STATUS` | R | 1 | Bit 0: busy (a command that flips dots is pending or running) · Bit 1: display initialized · Bit 2: debug output enabled · Bit 3: error pending (see `LAST_ERROR`) |
 | `0x01` | `VERSION` | R | 2 | I2C interface version: major, minor (independent of the firmware release version; major changes on incompatible changes) |
 | `0x02` | `COMMAND` | W | 1 | Execute a command, see [Commands](#commands) |
-| `0x10` | `NUM_BOARDS` | R/W | 1 | Number of connected displays (1–8). The first write after power-up initializes the display; later writes only trigger a re-initialization and do not change the value (see below) |
+| `0x03` | `LAST_ERROR` | R | 1 | Code of the last rejected access, reset to `0` by reading it, see [Errors](#errors) |
+| `0x10` | `NUM_BOARDS` | R/W | 1 | Number of connected displays (1–8). The first write after power-up initializes the display; later writes with the same value trigger a re-initialization, a different value is rejected (see below) |
 | `0x11` | `PULSE_LENGTH` | R/W | 2 | Flip pulse length in µs (max. 1000, default 250) |
 | `0x12` | `SLOW_UPDATE_LENGTH` | R/W | 2 | Minimum duration of a slow update in ms (default 1000) |
 | `0x13` | `DEBUG` | R/W | 1 | Debug output on UART: `0` = off, `1` = on |
@@ -75,9 +76,16 @@ This applies to everything that flips dots:
 - all commands of the groups `0x0n` and `0x2n` (`REINIT`, `UPDATE`, `UPDATE_SLOW`, `CLEAR_DISPLAY`, `FILL_DISPLAY`)
 - writing `NUM_BOARDS`
 
-To wait for the end of an update, the master repeats a short transfer (e.g. reading
-`STATUS`) until the controller acknowledges again (ACK polling). Use a timeout to detect
-a controller that does not respond at all. A rough upper limit for the duration:
+The write that starts an update is acknowledged before the update begins, so the
+controller may still answer for a short time afterwards. To wait for the end of an
+update, the master repeatedly reads `STATUS` until the controller acknowledges again
+**and** the busy bit (bit 0) is cleared. Use a timeout to detect a controller that does
+not respond at all.
+
+While the busy bit is set, every write is rejected with error `BUSY`. This makes sure a
+pending command is neither overwritten nor shows image data written after it.
+
+A rough upper limit for the duration:
 
 | Operation | Approximate maximum duration |
 |---|---|
@@ -87,6 +95,22 @@ a controller that does not respond at all. A rough upper limit for the duration:
 
 One display has 336 dots. The overhead per dot is in the range of tens of µs and will be
 specified once measured on real hardware.
+
+### Errors
+
+The I2C interface acknowledges a write even if it is rejected. Rejected accesses are
+recorded instead: `STATUS` bit 3 is set and `LAST_ERROR` holds the code of the last
+error. Reading `LAST_ERROR` returns the code and clears it (and `STATUS` bit 3). A master
+can write several registers and check `STATUS` once afterwards.
+
+| Code | Name | Meaning |
+|---|---|---|
+| `0` | `NONE` | No error |
+| `1` | `UNKNOWN_REGISTER` | Register does not exist or does not support the access |
+| `2` | `INVALID_LENGTH` | Too few or too many data bytes |
+| `3` | `INVALID_VALUE` | Value out of range or unknown command |
+| `4` | `NOT_INITIALIZED` | The display has to be initialized first (`NUM_BOARDS`) |
+| `5` | `BUSY` | A command that flips dots is still pending or running |
 
 ### Image data
 
@@ -118,16 +142,19 @@ connected displays and starts the initialization: every dot is flipped on and th
 This brings the display into a known state and keeps all dots moving, even those that
 rarely change. `STATUS` bit 1 shows whether the display has been initialized.
 
-The number of displays can only be set once after power-up. Writing `NUM_BOARDS` again,
-or sending `REINIT`, repeats the initialization with the number set before.
+The number of displays can only be set once after power-up. Writing `NUM_BOARDS` again
+with the same value, or sending `REINIT`, repeats the initialization. A different value
+is rejected with `INVALID_VALUE`.
 
 ## Typical sequence
 
 1. After power-up, write `NUM_BOARDS` with the number of connected displays.
-2. Wait until the controller acknowledges its address again (initialization finished).
+2. Read `STATUS` until the controller acknowledges and the busy bit is cleared
+   (initialization finished).
 3. Write the new image via the `ROW_x` registers (or single dots via `PIXEL` / `ROW_BITS`).
 4. Send `UPDATE` or `UPDATE_SLOW` to `COMMAND`.
-5. Wait until the controller acknowledges its address again before sending further commands.
+5. Read `STATUS` until the controller acknowledges and the busy bit is cleared before
+   sending further commands. If the error bit is set, read `LAST_ERROR`.
 
 ## Notes on the I2C master
 
@@ -179,7 +206,7 @@ Every response line starts with `> `, so it can be told apart from debug message
 |---|---|
 | `> OK` | Write accepted. For commands that flip dots, `OK` is sent after the update has finished. |
 | `> 3A 98` | Data read from a register, as hex bytes |
-| `> ERR <reason>` | The line was rejected, e.g. `invalid write`, `invalid read`, `incomplete byte`, `unknown command` |
+| `> ERR <reason>` | The line was rejected. Register errors: `unknown register`, `invalid length`, `invalid value`, `not initialized`, `busy`. Syntax errors e.g. `incomplete byte`, `unknown command` |
 
 Wait for the response before sending the next command. During an update the controller
 does not process input, and the receive buffer holds only 64 bytes.
