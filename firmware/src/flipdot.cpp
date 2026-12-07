@@ -24,6 +24,7 @@ void Display::init(uint8_t num_boards)
     fill(WHITE);
     i2cDisable();
     update();
+    delay(500);
     clear();
     i2cEnable();
     ledSlowBlink(false);  // disable slow blink once display is initialized
