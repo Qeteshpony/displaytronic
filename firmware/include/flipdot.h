@@ -38,7 +38,7 @@ class Display
     private:
         uint8_t num_boards_ = 0;
         uint8_t bytes_per_row_ = 0;
-        uint16_t pulse_length_ = 250;  // pulse length in µs
+        uint16_t pulse_length_ = 400;  // pulse length in µs - 400 seems to work well for 12V
         uint16_t slow_update_length_ = 1000; // minimum time for update in ms
 
         uint8_t frame_[DISPLAY_HEIGHT][MAX_BYTES_PER_ROW] = {};
