@@ -6,11 +6,13 @@
 #include "version.h"
 #include "light.h"
 #include "voltage.h"
+#include "watchdog.h"
 
 constexpr uint8_t REG_STATUS = 0x00;
 constexpr uint8_t REG_VERSION = 0x01;
 constexpr uint8_t REG_COMMAND = 0x02;
 constexpr uint8_t REG_LAST_ERROR = 0x03;
+constexpr uint8_t REG_BOOT_REASON = 0x04;
 constexpr uint8_t REG_NUM_BOARDS = 0x10;
 constexpr uint8_t REG_PULSE_LENGTH = 0x11;
 constexpr uint8_t REG_SLOW_UPDATE_LENGTH = 0x12;
@@ -200,6 +202,12 @@ static uint8_t readRegister(uint8_t reg, uint8_t* buffer, uint8_t buffer_size)
         {
             if (buffer_size < 1) return 0;
             buffer[0] = regTakeLastError();
+            return 1;
+        }
+    case REG_BOOT_REASON:
+        {
+            if (buffer_size < 1) return 0;
+            buffer[0] = wdtGetBootReason();
             return 1;
         }
     case REG_NUM_BOARDS:

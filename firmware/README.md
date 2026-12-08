@@ -30,6 +30,7 @@ currently shows are flipped.
 | `0x01` | `VERSION` | R | 2 | I2C interface version: major, minor (independent of the firmware release version; major changes on incompatible changes) |
 | `0x02` | `COMMAND` | W | 1 | Execute a command, see [Commands](#commands) |
 | `0x03` | `LAST_ERROR` | R | 1 | Code of the last rejected access, reset to `0` by reading it, see [Errors](#errors) |
+| `0x04` | `BOOT_REASON` | R | 1 | Reset cause of the current start (copy of `MCUSR`): Bit 0: power-on · Bit 1: external reset · Bit 2: brown-out · Bit 3: watchdog. Several bits can be set |
 | `0x10` | `NUM_BOARDS` | R/W | 1 | Number of connected displays (1–8). The first write after power-up initializes the display; later writes with the same value trigger a re-initialization, a different value is rejected (see below) |
 | `0x11` | `PULSE_LENGTH` | R/W | 2 | Flip pulse length in µs (max. 1000, default 250) |
 | `0x12` | `SLOW_UPDATE_LENGTH` | R/W | 2 | Minimum duration of a slow update in ms (default 1000) |
